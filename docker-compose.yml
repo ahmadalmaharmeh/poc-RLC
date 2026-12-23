@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rlc
+      POSTGRES_PASSWORD: rlc
+      POSTGRES_DB: rlc
+    ports: ["5433:5432"]  # 5433: avoids clashing with other local Postgres containers
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rlc"]
+      interval: 3s
+      retries: 20
+
+  # Temporal dev server (durable call orchestration). gRPC :7233, Web UI http://localhost:8233.
+  # State persists in a SQLite file on the volume, so workflows survive restarts.
+  temporal:
+    image: temporalio/temporal:latest
+    user: root            # the named volume is root-owned; the dev server needs to write its SQLite file
+    # Worker heartbeats + ListWorkers power the Web UI "Workers" page (off by default on the dev server).
+    command:
+      - server
+      - start-dev
+      - --ip=0.0.0.0
+      - --ui-ip=0.0.0.0
+      - --db-filename=/data/temporal.db
+      - --dynamic-config-value=frontend.WorkerHeartbeatsEnabled=true
+      - --dynamic-config-value=frontend.ListWorkersEnabled=true
+    ports: ["7233:7233", "8233:8233"]
+    volumes: ["temporaldata:/data"]
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 3s
+      retries: 30
+
+  # Local S3 for call recordings (MinIO). S3 API http://localhost:9000, web console http://localhost:9001.
+  # Dev-only defaults (local container, never exposed through the tunnel); set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY to override.
+  minio:
+    # MinIO no longer publishes public images (Docker Hub / quay.io); pgsty/* are maintained builds of the same server + client.
+    image: pgsty/minio:latest
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-rlc-minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-rlc-minio-dev-secret}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["miniodata:/data"]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      retries: 30
+
+  # One-shot: creates the private recordings bucket (idempotent) with versioning, so an overwrite never loses audio.
+  minio-init:
+    image: pgsty/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    environment:
+      MC_HOST_local: http://${S3_ACCESS_KEY_ID:-rlc-minio}:${S3_SECRET_ACCESS_KEY:-rlc-minio-dev-secret}@minio:9000
+      BUCKET: ${S3_BUCKET:-rlc-recordings}
+    entrypoint: ["/bin/sh", "-c", "mc mb --ignore-existing local/$$BUCKET && mc anonymous set none local/$$BUCKET && mc version enable local/$$BUCKET"]
+    restart: "no"
+
+  # Local SQS (no account/token needed). Queue URLs look like http://localhost:9324/000000000000/<name>
+  sqs:
+    profiles: [post-call]   # only needed when POST_CALL_ENABLED=true:  docker compose --profile post-call up -d
+    image: softwaremill/elasticmq-native:latest
+    ports: ["9324:9324"]
+
+  # Legacy S3 mock for the old SQS post-call path. Call recordings use the minio service above.
+  s3:
+    profiles: [post-call]
+    image: adobe/s3mock:latest
+    environment:
+      initialBuckets: rlc-recordings
+    ports: ["9090:9090"]
+
+volumes:
+  pgdata:
+  temporaldata:
+  miniodata:

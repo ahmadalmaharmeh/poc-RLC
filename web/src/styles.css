@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+
+/* Dark mode follows the OS unless the user picks a theme (data-theme on <html>). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Design tokens. Components use roles (bg-surface, text-muted...), never raw hex, so light/dark swap in one place.
+ * Chart series/status colours are the validated dataviz reference palette (light + dark steps selected, not flipped).
+ */
+:root {
+  color-scheme: light;
+  --page: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --surface-3: #e9eaee;
+  --ink: #18181b;
+  --ink-2: #52525b;
+  --ink-3: #71717a;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-soft: #eaf1fe;
+  --accent-soft-ink: #1d4ed8;
+  --good: #0a7d1d;
+  --good-soft: #e7f6ea;
+  --warn: #a15c00;
+  --warn-soft: #fdf3e1;
+  --bad: #c62a2b;
+  --bad-soft: #fdecec;
+  --info-soft: #eef2ff;
+  --ring: rgba(37, 99, 235, 0.35);
+
+  --chart-surface: #ffffff;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #191919;
+  --chart-ink-2: #666666;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --seq-1: #84b9f3;
+  --seq-2: #519ced;
+  --seq-3: #257de0;
+  --seq-4: #1b64be;
+  --seq-5: #0f4a96;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --page: #0b0b0c;
+    --surface: #161618;
+    --surface-2: #1d1d20;
+    --surface-3: #26262a;
+    --ink: #efefef;
+    --ink-2: #b4b4bb;
+    --ink-3: #8b8b93;
+    --line: #2a2a2e;
+    --line-strong: #37373c;
+    --accent: #3b82f6;
+    --accent-ink: #ffffff;
+    --accent-soft: #172554;
+    --accent-soft-ink: #93c5fd;
+    --good: #53c556;
+    --good-soft: #0f2a14;
+    --warn: #fbb315;
+    --warn-soft: #2d2208;
+    --bad: #f07071;
+    --bad-soft: #2e1213;
+    --info-soft: #1e1b4b;
+    --ring: rgba(59, 130, 246, 0.45);
+    --chart-surface: #161618;
+    --chart-grid: #303030;
+    --chart-axis: #474747;
+    --chart-ink: #efefef;
+    --chart-ink-2: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --seq-1: #1757ac;
+    --seq-2: #1b64be;
+    --seq-3: #257de0;
+    --seq-4: #519ced;
+    --seq-5: #84b9f3;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0c;
+  --surface: #161618;
+  --surface-2: #1d1d20;
+  --surface-3: #26262a;
+  --ink: #efefef;
+  --ink-2: #b4b4bb;
+  --ink-3: #8b8b93;
+  --line: #2a2a2e;
+  --line-strong: #37373c;
+  --accent: #3b82f6;
+  --accent-ink: #ffffff;
+  --accent-soft: #172554;
+  --accent-soft-ink: #93c5fd;
+  --good: #53c556;
+  --good-soft: #0f2a14;
+  --warn: #fbb315;
+  --warn-soft: #2d2208;
+  --bad: #f07071;
+  --bad-soft: #2e1213;
+  --info-soft: #1e1b4b;
+  --ring: rgba(59, 130, 246, 0.45);
+  --chart-surface: #161618;
+  --chart-grid: #303030;
+  --chart-axis: #474747;
+  --chart-ink: #efefef;
+  --chart-ink-2: #9c9c9c;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --seq-1: #1757ac;
+  --seq-2: #1b64be;
+  --seq-3: #257de0;
+  --seq-4: #519ced;
+  --seq-5: #84b9f3;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+@theme inline {
+  --font-sans: 'Inter var', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background: var(--accent-soft);
+}
+/* Quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+@keyframes rlc-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rlc-slide {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.animate-in { animation: rlc-in 160ms ease-out; }
+.animate-slide { animation: rlc-slide 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-in, .animate-slide { animation: none; }
+}
